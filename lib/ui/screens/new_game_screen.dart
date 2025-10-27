@@ -5,6 +5,7 @@ import 'package:snooker_score_board/ui/screens/game_board_screen.dart';
 import 'package:snooker_score_board/ui/screens/game_history_screen.dart';
 import 'package:snooker_score_board/ui/utils/notification_utils.dart';
 import 'package:snooker_score_board/utils/accessibility_utils.dart';
+import 'package:snooker_score_board/ui/widgets/animated_screen_transitions.dart';
 
 class NewGameScreen extends StatefulWidget {
   const NewGameScreen({super.key});
@@ -58,8 +59,12 @@ class _NewGameScreenState extends State<NewGameScreen> {
         listen: false,
       ).startNewGame(playerNames);
 
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const GameBoardScreen()),
+      Navigator.of(context).push(
+        PageRouteTransitionExtension.slideTransition(
+          pageBuilder: (context, animation, secondaryAnimation) {
+            return const GameBoardScreen();
+          },
+        ),
       );
     }
   }
@@ -124,8 +129,10 @@ class _NewGameScreenState extends State<NewGameScreen> {
                 icon: const Icon(Icons.history),
                 onPressed: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const GameHistoryScreen(),
+                    PageRouteTransitionExtension.slideTransition(
+                      pageBuilder: (context, animation, secondaryAnimation) {
+                        return const GameHistoryScreen();
+                      },
                     ),
                   );
                 },

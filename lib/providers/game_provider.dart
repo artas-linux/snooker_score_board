@@ -9,19 +9,29 @@ import 'package:snooker_score_board/services/game_service.dart';
 class GameProvider extends ChangeNotifier {
   Game? _currentGame;
   final Uuid _uuid = const Uuid();
-  final GameStorageService _storageService = GameStorageService();
+  GameStorageService? _storageService;
   List<Game> _gameHistory = [];
   Timer? _timer;
 
   Game? get currentGame => _currentGame;
   List<Game> get gameHistory => _gameHistory;
 
-  GameProvider() {
-    _loadGameHistory();
+  GameProvider({bool useStorage = true}) {
+    if (useStorage) {
+      _storageService = GameStorageService();
+      _loadGameHistory();
+    }
   }
 
   Future<void> _loadGameHistory() async {
-    _gameHistory = await _storageService.loadGames();
+    if (_storageService != null) {
+      try {
+        _gameHistory = await _storageService!.loadGames();
+      } catch (e) {
+        // If storage fails (e.g., during tests), continue with empty history
+        _gameHistory = [];
+      }
+    }
     notifyListeners();
   }
 
@@ -49,6 +59,11 @@ class GameProvider extends ChangeNotifier {
 
   int? _latestScoreChange;
   int? _lastBallScored;
+  bool _isCelebratingCentury = false;
+  String? _centuryPlayerId;
+
+  bool get isCelebratingCentury => _isCelebratingCentury;
+  String? get centuryPlayerId => _centuryPlayerId;
 
   void addScore(String playerId, int points) {
     if (_currentGame == null) {
@@ -84,14 +99,26 @@ class GameProvider extends ChangeNotifier {
     }
 
     // Century break detection using GameService
-    GameService.checkAndRecordCenturyBreak(player);
+    bool wasCenturyBreak = GameService.checkAndRecordCenturyBreak(player);
 
+    // Check if this was a century break to trigger celebration
+    if (wasCenturyBreak && !_isCelebratingCentury) {
+      _isCelebratingCentury = true;
+      _centuryPlayerId = playerId;
+    }
+
+    notifyListeners();
+  }
+
+  void endCenturyCelebration() {
+    _isCelebratingCentury = false;
+    _centuryPlayerId = null;
     notifyListeners();
   }
 
   int? get latestScoreChange => _latestScoreChange;
   int? get lastBallScored => _lastBallScored;
-  
+
   void clearLastBallScored() {
     _lastBallScored = null;
     notifyListeners();
@@ -139,7 +166,7 @@ class GameProvider extends ChangeNotifier {
         _latestScoreChange = -player.lastScore;
         player.currentBreak = 0; // Reset the current break when undoing
         player.lastScore = 0;
-        
+
         // Clear last ball scored when undoing
         _lastBallScored = null;
       }
@@ -159,7 +186,7 @@ class GameProvider extends ChangeNotifier {
       } else {
         player.currentBreak = 0;
       }
-      
+
       // Clear last ball scored when undoing
       _lastBallScored = null;
     }
@@ -195,7 +222,7 @@ class GameProvider extends ChangeNotifier {
 
     // Reset the current break for the player who committed the foul
     player.currentBreak = 0;
-    
+
     // Clear last ball scored since this is a foul
     _lastBallScored = null;
 
@@ -216,8 +243,8 @@ class GameProvider extends ChangeNotifier {
 
     final player = _currentGame!.players[playerIndex];
 
-    // Subtract points from the player's score (with a minimum of 0)
-    player.score = (player.score - points).clamp(0, player.score);
+    // Subtract points from the player's score (allowing negative scores)
+    player.score = player.score - points;
 
     // Track latest score change for animation (negative value)
     _latestScoreChange = -points;
@@ -246,22 +273,27 @@ class GameProvider extends ChangeNotifier {
     // Track latest score change for animation
     _latestScoreChange = points;
 
-    // If the points added are significant, check for century break
-    if (player.currentBreak == 0) {
-      // If starting a new break, add to current break
-      player.currentBreak = points;
+    // If the points added are negative (foul), reset the current break
+    if (points < 0) {
+      player.currentBreak = 0;
     } else {
-      // If continuing a current break, add to it
-      player.currentBreak += points;
-    }
+      // If the points added are positive, continue or start a break
+      if (player.currentBreak == 0) {
+        // If starting a new break, add to current break
+        player.currentBreak = points;
+      } else {
+        // If continuing a current break, add to it
+        player.currentBreak += points;
+      }
 
-    // Update highest break if needed
-    if (player.currentBreak > player.highestBreak) {
-      player.highestBreak = player.currentBreak;
-    }
+      // Update highest break if needed
+      if (player.currentBreak > player.highestBreak) {
+        player.highestBreak = player.currentBreak;
+      }
 
-    // Check for century break using GameService
-    GameService.checkAndRecordCenturyBreak(player);
+      // Check for century break using GameService
+      GameService.checkAndRecordCenturyBreak(player);
+    }
 
     notifyListeners();
   }
@@ -280,19 +312,16 @@ class GameProvider extends ChangeNotifier {
 
     final player = _currentGame!.players[playerIndex];
 
-    // Apply the negative score (foul points) to the player's score
-    // Use clamp to ensure the score doesn't go below 0
-    player.score = (player.score + points).clamp(
-      0,
-      999999,
-    ); // Using a large number instead of infinity
+    // Apply the score change (foul points) to the player's score
+    // Allow scores to go below 0 (negative scores)
+    player.score = player.score + points;
 
     // Track latest score change for animation
     _latestScoreChange = points;
 
     // Reset their current break since they committed a foul
     player.currentBreak = 0;
-    
+
     // Clear last ball scored since this is a foul
     _lastBallScored = null;
 
@@ -347,7 +376,9 @@ class GameProvider extends ChangeNotifier {
       );
     }
 
-    await _storageService.saveGame(_currentGame!); // Save the completed game
+    if (_storageService != null) {
+      await _storageService!.saveGame(_currentGame!); // Save the completed game
+    }
     _gameHistory.add(_currentGame!); // Add to history
     _currentGame = null; // Clear current game
 

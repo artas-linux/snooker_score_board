@@ -34,10 +34,7 @@ class FlyingScoreAnimationState extends State<FlyingScoreAnimation>
       vsync: this,
     );
 
-    _opacityAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.0,
-    ).animate(
+    _opacityAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(
         parent: _controller,
         curve: const Interval(0.6, 1.0, curve: Curves.easeOut),
@@ -47,16 +44,12 @@ class FlyingScoreAnimationState extends State<FlyingScoreAnimation>
     _positionAnimation = Tween<Offset>(
       begin: Offset.zero,
       end: widget.endPosition - widget.startPosition,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.elasticOut,
-      ),
-    );
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
 
     _controller.forward();
     _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed && widget.onAnimationComplete != null) {
+      if (status == AnimationStatus.completed &&
+          widget.onAnimationComplete != null) {
         widget.onAnimationComplete!();
       }
     });
@@ -141,7 +134,7 @@ class _ScoreHighlightWidgetState extends State<ScoreHighlightWidget> {
   @override
   void didUpdateWidget(ScoreHighlightWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    
+
     if (oldWidget.newScore != widget.newScore) {
       setState(() {
         _currentScore = widget.newScore;
@@ -168,15 +161,17 @@ class _ScoreHighlightWidgetState extends State<ScoreHighlightWidget> {
       decoration: BoxDecoration(
         color: _highlightColor,
         borderRadius: BorderRadius.circular(4),
-        border: _isHighlighted 
-          ? Border.all(color: Colors.green, width: 2)
-          : null,
+        border: _isHighlighted
+            ? Border.all(color: Colors.green, width: 2)
+            : null,
       ),
       child: Text(
         '$_currentScore',
-        style: widget.style?.copyWith(
-          color: _isHighlighted ? Colors.white : widget.style?.color,
-        ) ?? const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        style:
+            widget.style?.copyWith(
+              color: _isHighlighted ? Colors.white : widget.style?.color,
+            ) ??
+            const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
       ),
     );
   }

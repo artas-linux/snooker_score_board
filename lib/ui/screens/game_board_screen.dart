@@ -3,8 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:snooker_score_board/providers/game_provider.dart';
 import 'package:snooker_score_board/ui/screens/game_results_screen.dart';
 
-import 'package:snooker_score_board/ui/widgets/stopwatch_widget.dart';
+import 'package:snooker_score_board/ui/widgets/enhanced_stopwatch.dart';
 import 'package:snooker_score_board/ui/widgets/player_score_card.dart';
+import 'package:snooker_score_board/ui/widgets/animated_screen_transitions.dart';
 
 class GameBoardScreen extends StatefulWidget {
   const GameBoardScreen({super.key});
@@ -75,7 +76,7 @@ class _GameBoardScreenState extends State<GameBoardScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        StopwatchWidget(),
+                        EnhancedStopwatchWidget(),
                       ],
                     ),
                   ],
@@ -114,10 +115,11 @@ class _GameBoardScreenState extends State<GameBoardScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     gameProvider.endGame();
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            GameResultsScreen(completedGame: currentGame),
+                    Navigator.of(context).push(
+                      PageRouteTransitionExtension.slideTransition(
+                        pageBuilder: (context, animation, secondaryAnimation) {
+                          return GameResultsScreen(completedGame: currentGame);
+                        },
                       ),
                     );
                   },

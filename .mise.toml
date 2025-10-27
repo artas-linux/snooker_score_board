@@ -183,6 +183,47 @@ run = [
     "echo '✅ Dependencies updated successfully'",
 ]
 
+[tasks.browse_install]
+description = "📋 Install and setup browser development environment"
+run = [
+    "echo '📋 Setting up browser development environment...'",
+    "flutter config --enable-web",
+    "flutter pub get",
+    "if ! command -v node &> /dev/null; then",
+    "  echo 'Node.js not found, installing...'",
+    "  if command -v apt-get &> /dev/null; then",
+    "    curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -",
+    "    sudo apt-get install -y nodejs",
+    "  elif command -v pacman &> /dev/null; then",
+    "    sudo pacman -S --noconfirm nodejs npm",
+    "  elif command -v yay &> /dev/null; then",
+    "    yay -S --noconfirm nodejs npm",
+    "  elif command -v yum &> /dev/null; then",
+    "    curl -fsSL https://rpm.nodesource.com/setup_lts.x | sudo -E bash -",
+    "    sudo yum install -y nodejs",
+    "  else",
+    "    echo 'Unsupported package manager. Please install Node.js manually.'",
+    "    exit 1",
+    "  fi",
+    "fi",
+    "if ! command -v mise &> /dev/null; then",
+    "  echo 'mise not found, installing...'",
+    "  if command -v pacman &> /dev/null; then",
+    "    sudo pacman -S --noconfirm mise",
+    "  elif command -v yay &> /dev/null; then",
+    "    yay -S --noconfirm mise",
+    "  fi",
+    "fi",
+    "mise use --global nodejs@latest",
+    "npm install -g chrome-devtools-mcp@latest",
+    "echo '✅ Browser development environment setup complete!'",
+    "echo ''",
+    "echo '📌 Next steps:'",
+    "echo '  mise run dev-web     # Start web development server'",
+    "echo '  mise run web-debug   # Debug with Chrome DevTools'",
+    "echo '  mise run web-ai      # Launch Web + AI mode'",
+]
+
 # ===== 🔥 External Integrations =====
 
 [tasks.firebase]
@@ -256,6 +297,77 @@ run = [
     "google-chrome-stable http://localhost:8080",
 ]
 
+[tasks.web-debug]
+description = "🐞 Debug Flutter Web App with Chrome DevTools and Playwright MCP"
+run = '''
+#!/usr/bin/env bash
+set -e
+
+echo "🐞 Starting Flutter Web App Debugging Workflow..."
+
+# Kill any existing processes
+echo "🔄 Killing existing Flutter and Chrome processes..."
+pkill -f "flutter.*web-server" 2>/dev/null || true
+pkill -f "chrome.*9222" 2>/dev/null || true
+fuser -k 8080/tcp 2>/dev/null || true
+fuser -k 9222/tcp 2>/dev/null || true
+
+# Wait for processes to terminate
+sleep 2
+
+# Start Flutter web server
+echo "🚀 Starting Flutter Web Server on port 8080..."
+flutter run -d web-server --web-port 8080 --web-hostname 127.0.0.1 &
+FLUTTER_PID=$!
+
+# Wait for Flutter server to start
+sleep 5
+
+# Start Chrome with remote debugging
+echo "🌐 Starting Chrome with Remote Debugging on port 9222..."
+google-chrome-stable \
+  --new-window \
+  --remote-debugging-port=9222 \
+  --remote-debugging-address=0.0.0.0 \
+  --no-sandbox \
+  --disable-web-security \
+  --user-data-dir=/tmp/chrome_dev_session_debug \
+  http://127.0.0.1:8080 &
+
+CHROME_PID=$!
+
+# Wait for Chrome to start
+sleep 3
+
+# Verify Chrome DevTools is accessible
+echo "🔍 Verifying Chrome DevTools availability..."
+if curl -s http://localhost:9222/json/version > /dev/null; then
+  echo "✅ Chrome DevTools is running and accessible"
+else
+  echo "⚠️  Warning: Chrome DevTools may not be accessible"
+fi
+
+# Start MCP DevTools server
+echo "🧠 Starting MCP DevTools Server..."
+npx chrome-devtools-mcp@latest --port 9222 &
+
+# Display status
+echo ""
+echo "🎯 Debug Environment Ready:"
+echo "   Flutter Web Server: http://127.0.0.1:8080"
+echo "   Chrome DevTools: http://localhost:9222"
+echo "   MCP DevTools Server: Running"
+echo ""
+echo "💡 Usage tips:"
+echo "   - Use browser_navigate, browser_snapshot, browser_click commands"
+echo "   - Access DevTools at http://localhost:9222"
+echo "   - Press Ctrl+C to stop all processes"
+echo ""
+
+# Wait for processes
+wait $FLUTTER_PID $CHROME_PID
+'''
+
 # ===== ❓ Help =====
 
 [tasks.help]
@@ -267,8 +379,9 @@ run = [
     "echo '🏃 dev           Start development server'",
     "echo '🌐 dev-web       Start web server'",
     "echo '🔄 restart-web   Restart web server'",
-    "echo '🧠 mcp           Start MCP DevTools server'",
+    "🧠 mcp           Start MCP DevTools server'",
     "echo '🤖 web-ai        Launch Web + AI mode'",
+    "echo '🐞 web-debug     Debug Web App with Chrome DevTools'",
     "echo '📈 perf-test     Web server performance test'",
     "echo '🔨 gen           Run code generation'",
     "echo '🧪 test          Run tests'",

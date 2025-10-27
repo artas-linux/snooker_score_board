@@ -118,6 +118,7 @@ class SnookerScoreControls extends StatelessWidget {
           insetPadding: const EdgeInsets.all(30),
           content: ColorBallSelector(
             useNegativeScores: true,
+            enforceMinimumFoulValue: true, // Enforce minimum foul value of 4
             onBallSelected: (points) {
               // Apply the negative score (foul) to the player
               gameProvider.applyFoulWithSpecificValue(playerId, points: points);

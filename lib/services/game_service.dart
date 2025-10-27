@@ -8,14 +8,17 @@ class GameService {
   }
 
   /// Detect century break and add it to the player's record if achieved
-  static void checkAndRecordCenturyBreak(Player player) {
+  /// Returns true if a century break was detected and recorded
+  static bool checkAndRecordCenturyBreak(Player player) {
     if (isCenturyBreak(player)) {
       // Only add to century breaks list if it's not already recorded
       if (!player.centuryBreaks.contains(player.currentBreak)) {
         player.centuryBreaks = List.from(player.centuryBreaks)
           ..add(player.currentBreak);
+        return true;
       }
     }
+    return false;
   }
 
   /// Calculate the winner of a completed game
