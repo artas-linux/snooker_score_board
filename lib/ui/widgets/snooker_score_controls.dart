@@ -29,9 +29,32 @@ class SnookerScoreControls extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
 
-                // Two main buttons: Foul with Value and Add Score
+                // Main action buttons: Foul, Foul with Value, and Add Score
                 Row(
                   children: [
+                    // Standard Foul Button
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        label:
+                            'Apply a standard 4-point foul to the opponent of $playerName',
+                        child: ElevatedButton(
+                          onPressed: () {
+                            // Directly apply a 4-point foul
+                            gameProvider.addFoulScore(playerId, points: 4);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red.shade800,
+                            foregroundColor: Colors.white,
+                            shadowColor: Colors.black.withOpacity(0.4),
+                            elevation: 4,
+                          ),
+                          child: const Text('Foul'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Foul with specific value
                     Expanded(
                       child: Semantics(
                         button: true,
@@ -40,22 +63,20 @@ class SnookerScoreControls extends StatelessWidget {
                         child: ElevatedButton.icon(
                           onPressed: () =>
                               _showFoulBallSelector(context, gameProvider),
-                          icon: const Icon(Icons.remove, color: Colors.white),
-                          label: const Text(
-                            'Foul-',
-                            style: TextStyle(color: Colors.white),
-                          ),
+                          icon: const Icon(Icons.remove,
+                              size: 16, color: Colors.white70),
+                          label: const Text('Foul-'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors
-                                .deepOrange, // Orange color for foul with value
+                            backgroundColor: Colors.deepOrange.shade700,
                             foregroundColor: Colors.white,
-                            shadowColor: Colors.black.withValues(alpha: 0.3),
+                            shadowColor: Colors.black.withOpacity(0.3),
                             elevation: 3,
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
+                    // Add Score Button
                     Expanded(
                       child: Semantics(
                         button: true,
@@ -63,17 +84,14 @@ class SnookerScoreControls extends StatelessWidget {
                         child: ElevatedButton.icon(
                           onPressed: () =>
                               _showColorBallSelector(context, gameProvider),
-                          icon: const Icon(Icons.add, color: Colors.white),
-                          label: const Text(
-                            'Add Score',
-                            style: TextStyle(color: Colors.white),
-                          ),
+                          icon:
+                              const Icon(Icons.add, size: 20, color: Colors.white),
+                          label: const Text('Add Score'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor:
-                                Colors.green, // Back to original green
+                            backgroundColor: Colors.green.shade700,
                             foregroundColor: Colors.white,
-                            shadowColor: Colors.black.withValues(alpha: 0.3),
-                            elevation: 3,
+                            shadowColor: Colors.black.withOpacity(0.4),
+                            elevation: 4,
                           ),
                         ),
                       ),
